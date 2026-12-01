@@ -33,6 +33,7 @@ h2 { font-size: 18px; margin: 0; }
 .p-ready { background: var(--line); color: var(--sub); }
 .p-open { background: var(--orangeT); color: var(--orange); }
 .p-locked { background: var(--navyT); color: var(--navy); }
+.p-no { background: var(--redT); color: var(--red); }
 .p-revealed { background: var(--tealT); color: var(--teal); }
 .btn { border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 700; background: var(--navy); color: #fff; }
 .btn:disabled { opacity: .45; cursor: default; }
@@ -110,6 +111,22 @@ h2 { font-size: 18px; margin: 0; }
 .bnav button { flex: 1; border: 0; background: transparent; border-radius: 13px; padding: 8px 4px 7px; color: var(--sub); font-weight: 700; font-size: 13px;
   display: flex; flex-direction: column; align-items: center; gap: 3px; position: relative; }
 .bnav button svg { width: 22px; height: 22px; }
+.pr-cat { font-weight: 800; color: var(--navy); margin: 6px 2px 0; }
+.pr-list .sess-item .no { min-width: 52px; }
+.pr-pre { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin: 0; overflow-x: auto; font-family: ui-monospace, "SFMono-Regular", Menlo, "Noto Sans Mono CJK KR", monospace; }
+.pr-img { max-width: 100%; max-height: 420px; border-radius: 12px; display: block; margin: 0 auto; }
+.pr-count { font-size: 13px; color: var(--sub); text-align: right; }
+.pr-count.over { color: var(--red); font-weight: 700; }
+.pr-score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pr-score b { font-size: 40px; color: var(--navy); line-height: 1; }
+.pr-chk { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.pr-chk li { display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: start; font-size: 14.5px; }
+.pr-chk .ic { font-weight: 800; text-align: center; border-radius: 8px; padding: 1px 0; }
+.pr-chk .pass .ic { background: var(--tealT); color: var(--teal); }
+.pr-chk .partial .ic { background: #FEF3C7; color: #B45309; }
+.pr-chk .fail .ic { background: var(--redT); color: var(--red); }
+.pr-chk small { color: var(--sub); display: block; }
+.pr-ans { color: var(--red); font-weight: 600; white-space: pre-wrap; }
 .bnav button[aria-selected="true"] { background: var(--navyT); color: var(--navy); }
 .bnav .badge { position: absolute; top: 4px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--orange); color: #fff; font-size: 11px; line-height: 18px; }
 .sess-list { display: grid; gap: 10px; }
@@ -304,7 +321,7 @@ function route() {
 // =====================================================================
 //  학생 화면
 // =====================================================================
-const S = { tab: "live", past: null, filter: "all", jump: false, data: null, sig: "", pick: {}, draft: {}, busy: {}, missions: [], mopen: null, mdraft: {}, mfile: {}, mbusy: {}, pending: false };
+const S = { tab: "live", past: null, filter: "all", jump: false, data: null, sig: "", pick: {}, draft: {}, busy: {}, missions: [], mopen: null, pdata: null, popen: null, pdraft: {}, pres: {}, pbusy: false, mdraft: {}, mfile: {}, mbusy: {}, pending: false };
 
 function studentView() {
   const token = store("quiz_token");
@@ -359,7 +376,7 @@ async function loadStudent(force) {
   S.sig = sig; S.data = r; S.missions = ms;
   // 미션 글을 쓰는 중이면 화면을 다시 그리지 않고 기다림
   const ae = document.activeElement;
-  if (!force && ae && ae.dataset && ae.dataset.mtext) { S.pending = true; return; }
+  if (!force && ae && ae.dataset && (ae.dataset.mtext || ae.dataset.ptext)) { S.pending = true; return; }
   renderStudent();
 }
 
@@ -367,6 +384,7 @@ const ICON = {
   live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>',
   past: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
   mission: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>',
+  practice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
   rank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>'
 };
 function renderStudent() {
@@ -458,6 +476,8 @@ function renderStudent() {
     }
   } else if (S.tab === "mission") {
     html += missionTab();
+  } else if (S.tab === "practice") {
+    html += practiceTab();
   } else {
     html += '<div class="card score"><div><b>' + sc.points + '</b><span>내 점수</span></div><div><b>' + sc.correct + '</b><span>맞힌 문제</span></div>' +
       "<div><b>" + (sc.rank ? sc.rank + '<small style="font-size:15px">/' + sc.total + "</small>" : "-") + "</b><span>내 순위</span></div></div>" +
@@ -465,7 +485,7 @@ function renderStudent() {
       '<p class="muted small" style="text-align:center">상위 5명만 공개돼요. 이름 가운데는 * 로 가려져요.</p>';
   }
   html += "</div>";
-  const tabs = [["live", "진행 중", todoList.length], ["mission", "미션", todoM], ["past", "지난 시험", 0], ["rank", "순위", 0]];
+  const tabs = [["live", "진행 중", todoList.length], ["mission", "미션", todoM], ["practice", "실습형", 0], ["past", "지난 시험", 0], ["rank", "순위", 0]];
   html += '<nav class="bnav" role="tablist">' + tabs.map(function (t) {
     return '<button role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + ICON[t[0]] + "<span>" + t[1] + "</span>" +
       (t[2] ? '<span class="badge">' + t[2] + "</span>" : "") + "</button>";
@@ -476,7 +496,7 @@ function renderStudent() {
 
   document.getElementById("logout").onclick = function () { store("quiz_token", null); route(); };
   for (const b of app.querySelectorAll("[data-tab]")) {
-    b.onclick = function () { S.tab = b.dataset.tab; S.past = null; S.mopen = null; S.filter = "all"; renderStudent(); window.scrollTo(0, 0); };
+    b.onclick = function () { S.tab = b.dataset.tab; S.past = null; S.mopen = null; S.popen = null; S.filter = "all"; renderStudent(); window.scrollTo(0, 0); };
   }
   for (const b of app.querySelectorAll("[data-past]")) {
     b.onclick = function () { S.past = Number(b.dataset.past); S.filter = "all"; renderStudent(); window.scrollTo(0, 0); };
@@ -488,6 +508,7 @@ function renderStudent() {
     b.onclick = function () { S.filter = b.dataset.filter; renderStudent(); };
   }
   bindMissions();
+  bindPractice();
   const pb = document.getElementById("pastback");
   if (pb) pb.onclick = function () { S.past = null; renderStudent(); window.scrollTo(0, 0); };
   const jb = document.getElementById("jump");
@@ -777,6 +798,120 @@ function maskName(n) {
 // =====================================================================
 const T = { tab: "run", session: parseInt(store("quiz_session") || "1", 10), data: null, sig: "", confirm: null, studs: null };
 
+// ================= 실습형 연습 (AI 채점) =================
+const PR_ICON = { pass: "✔", partial: "△", fail: "✖" };
+async function loadPractice() {
+  const r = await rpc("student_practice", { p_token: S.token });
+  if (r.error === "LOGIN") { store("quiz_token", null); return studentLogin("다시 로그인해 주세요."); }
+  S.pdata = r.error ? { error: r.error, items: [] } : r;
+  if (S.tab === "practice") renderStudent();
+}
+function practiceTab() {
+  if (!S.pdata) { setTimeout(loadPractice, 0); return '<div class="card muted">실습형 문제를 불러오는 중…</div>'; }
+  if (S.pdata.error) return '<div class="card err">' + esc(S.pdata.error) + "</div>";
+  const items = S.pdata.items || [];
+  if (S.popen != null) {
+    const it = items.find(function (x) { return x.id === S.popen; });
+    if (it) return practiceCard(it);
+    S.popen = null;
+  }
+  if (!items.length) return '<div class="card empty muted">아직 실습형 문제가 없어요.</div>';
+  const done = items.filter(function (x) { return x.passed; }).length;
+  let h = '<div class="card"><div class="row"><b class="grow">실습형 연습 · AI 채점</b><span class="pill p-revealed">통과 ' + done + " / " + items.length + '</span></div>' +
+    '<p class="small muted" style="margin:8px 0 0">결과물을 보고 프롬프트를 쓰면 AI가 체크리스트로 채점해요. Gemini에서 직접 실행해 본 뒤 제출하면 더 정확해요. 점수는 연습용이라 총점에 들어가지 않아요.</p></div>';
+  let cat = "";
+  for (const it of items) {
+    if (it.cat !== cat) { if (cat) h += "</div>"; cat = it.cat; h += '<div class="pr-cat">' + esc(cat) + '</div><div class="sess-list pr-list">'; }
+    const st = it.tries ? (it.passed ? '<em class="mst">통과 ✔</em> · 최고 ' + it.best + "점" : "최고 " + it.best + "점 · " + it.tries + "번 채점") : "아직 안 풀었어요";
+    h += '<button class="sess-item" data-popen="' + it.id + '"><span class="no">' + esc(it.code) + '</span><span class="meta"><b>' + esc(it.title) + "</b><span>" + esc(it.form) + (it.char_limit ? " · " + it.char_limit + "자 이내" : "") + " · " + st + '</span></span><span class="muted">›</span></button>';
+  }
+  return h + "</div>";
+}
+function attachName(a) { const f = (a || "").split("\n")[0].trim(); return /\.(txt|json|csv)$/i.test(f) ? f : ""; }
+function practiceCard(it) {
+  const draft = S.pdraft[it.id] != null ? S.pdraft[it.id] : (it.last ? it.last.prompt : "");
+  const n = Array.from(draft).length;
+  let h = '<div class="row"><button class="back" id="pback">‹ 실습형 목록</button></div>' +
+    '<div class="card stack"><div class="row"><span class="q-label grow">' + esc(it.code) + " · " + esc(it.cat) + '</span><span class="pill p-ready">' + esc(it.form) + "</span></div>" +
+    "<h2>" + esc(it.title) + '</h2><div class="small muted">' + esc(it.typ) + "</div>" +
+    '<div><b>주의사항</b><ul style="margin:6px 0 0;padding-left:20px">' + (it.cond || []).map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul></div>";
+  if (it.attach) {
+    const fn = attachName(it.attach);
+    h += '<div><div class="row"><b class="grow">첨부파일</b>' + (fn ? '<button class="btn ghost sm" id="pdl">파일 받기 (' + esc(fn) + ")</button>" : "") + '</div><pre class="pr-pre" style="margin-top:6px">' + esc(it.attach) + "</pre></div>";
+  }
+  if (it.image) h += '<div><b>결과물</b><img class="pr-img" style="margin-top:6px" src="' + esc(it.image) + '" alt="결과물 이미지"></div>';
+  else if (it.result) h += '<div><b>결과물</b><pre class="pr-pre" style="margin-top:6px">' + esc(it.result) + "</pre></div>";
+  h += '<div class="note ex"><b>Q.</b> ' + esc(it.task) + "</div>" +
+    '<textarea class="input" id="ptext" data-ptext="' + it.id + '" data-allowpaste="1" rows="6" placeholder="Gemini에서 결과를 확인한 프롬프트를 붙여 넣어요. (붙여넣기 가능)">' + esc(draft) + "</textarea>" +
+    '<div class="pr-count' + (it.char_limit && n > it.char_limit ? " over" : "") + '" id="pcount">공백 포함 ' + n + (it.char_limit ? " / " + it.char_limit : "") + "자</div>" +
+    '<button class="btn orange" id="pgrade"' + (S.pbusy ? " disabled" : "") + ">" + (S.pbusy ? "AI가 채점하는 중…" : "AI 채점받기") + "</button></div>";
+  const res = S.pres[it.id] || (it.last ? { score: it.last.score, passed: it.last.passed, detail: it.last.detail, answer: it.answer, old: true } : null);
+  if (res) h += practiceResult(res, it);
+  return h;
+}
+function practiceResult(r, it) {
+  const d = r.detail || {};
+  let h = '<div class="card stack"><div class="row"><b class="grow">' + (r.old ? "지난 채점 결과" : "채점 결과") + "</b>" +
+    (r.passed ? '<span class="pill p-revealed">시험이라면 정답 (5점)</span>' : '<span class="pill p-no">시험이라면 오답 (0점)</span>') + "</div>" +
+    '<div class="pr-score"><b>' + r.score + '</b><span class="muted">/ 100점 (체크리스트 기준)</span></div>';
+  const gate = [];
+  if (d.limit) gate.push((d.over_limit ? "✖" : "✔") + " 글자 수 " + d.chars + " / " + d.limit + "자");
+  gate.push((d.form_ok ? "✔" : "✖") + " 형식(" + esc(d.form || "") + ")" + (d.form_reason ? " · " + esc(d.form_reason) : ""));
+  if (d.direct_output) gate.push("✖ 결과물을 그대로 붙여 넣은 '직접 출력' 지시는 오답이에요");
+  h += '<div class="note ' + (d.over_limit || !d.form_ok || d.direct_output ? "no" : "ex") + '">' + gate.join("<br>") + "</div>";
+  h += '<ul class="pr-chk">' + (d.checks || []).map(function (c) {
+    return '<li class="' + c.result + '"><span class="ic">' + PR_ICON[c.result] + "</span><span>" + esc(c.name) + (c.reason ? "<small>" + esc(c.reason) + "</small>" : "") + "</span></li>";
+  }).join("") + "</ul>";
+  if (d.feedback) h += '<div class="note ex">' + esc(d.feedback) + (d.tip ? '<div style="margin-top:6px"><b>한 줄 팁</b> ' + esc(d.tip) + "</div>" : "") + "</div>";
+  if (r.answer) h += '<div><b>모범 답안 예시</b><div class="pr-ans" style="margin-top:6px">' + esc(r.answer) + '</div><div class="small muted" style="margin-top:4px">표현이 달라도 조건을 모두 지키고 결과가 재연되면 정답이에요.</div></div>';
+  return h + "</div>";
+}
+function bindPractice() {
+  for (const b of app.querySelectorAll("[data-popen]")) {
+    b.onclick = function () { S.popen = Number(b.dataset.popen); renderStudent(); window.scrollTo(0, 0); };
+  }
+  const back = document.getElementById("pback");
+  if (back) back.onclick = function () { S.popen = null; renderStudent(); window.scrollTo(0, 0); };
+  const it = S.pdata && S.popen != null ? (S.pdata.items || []).find(function (x) { return x.id === S.popen; }) : null;
+  if (!it) return;
+  const ta = document.getElementById("ptext"), cnt = document.getElementById("pcount");
+  if (ta) {
+    ta.oninput = function () {
+      S.pdraft[it.id] = ta.value;
+      const n = Array.from(ta.value).length;
+      cnt.textContent = "공백 포함 " + n + (it.char_limit ? " / " + it.char_limit : "") + "자";
+      cnt.classList.toggle("over", !!it.char_limit && n > it.char_limit);
+    };
+    ta.onblur = function () { if (S.pending) { S.pending = false; renderStudent(); } };
+  }
+  const dl = document.getElementById("pdl");
+  if (dl) dl.onclick = function () {
+    const fn = attachName(it.attach);
+    const body = it.attach.split("\n").slice(1).join("\n").trim() + "\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([body], { type: fn.endsWith(".json") ? "application/json" : "text/plain;charset=utf-8" }));
+    a.download = fn; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+  const gb = document.getElementById("pgrade");
+  if (gb) gb.onclick = async function () {
+    const text = (ta.value || "").trim();
+    if (text.length < 5) { toast("프롬프트를 먼저 써 주세요."); return; }
+    S.pdraft[it.id] = ta.value; S.pbusy = true; renderStudent();
+    let out;
+    try {
+      const r = await sb.functions.invoke("grade-practice", { body: { token: S.token, item_id: it.id, prompt: text } });
+      out = r.error ? { error: "채점 서버에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요." } : r.data;
+    } catch (e) { out = { error: "채점 서버에 연결하지 못했어요." }; }
+    S.pbusy = false;
+    if (!out || out.error) { toast((out && out.error) || "채점에 실패했어요."); renderStudent(); return; }
+    S.pres[it.id] = out;
+    toast(out.passed ? "통과! 시험이라면 정답이에요" : out.score + "점 · 체크리스트를 확인해 봐요");
+    const r2 = await rpc("student_practice", { p_token: S.token });
+    if (!r2.error) S.pdata = r2;
+    renderStudent();
+  };
+}
+
 function teacherView() {
   const pin = sstore("quiz_tpin");
   if (!pin) return teacherLogin();
@@ -826,7 +961,8 @@ function renderTeacher() {
   }
   h += '</div><div class="tabs" role="tablist"><button role="tab" data-ttab="run" aria-selected="' + (T.tab === "run") + '">문제 운영</button>' +
     '<button role="tab" data-ttab="mission" aria-selected="' + (T.tab === "mission") + '">미션</button>' +
-    '<button role="tab" data-ttab="students" aria-selected="' + (T.tab === "students") + '">점수 · 학생</button></div>';
+    '<button role="tab" data-ttab="students" aria-selected="' + (T.tab === "students") + '">점수 · 학생</button>' +
+    '<button role="tab" data-ttab="practice" aria-selected="' + (T.tab === "practice") + '">실습형</button></div>';
 
   if (T.tab === "run") {
     const qs = d.questions;
@@ -848,6 +984,8 @@ function renderTeacher() {
     for (const q of qs) h += teacherCard(q, d.students);
   } else if (T.tab === "mission") {
     h += '<div class="stack" id="tmis"><div class="card muted">불러오는 중…</div></div>';
+  } else if (T.tab === "practice") {
+    h += '<div class="card" id="tprac"><div class="muted">불러오는 중…</div></div>';
   } else {
     h += '<div class="card" id="studs"><div class="muted">불러오는 중…</div></div>';
   }
@@ -861,6 +999,7 @@ function renderTeacher() {
     b.onclick = function () { T.tab = b.dataset.ttab; renderTeacher(); };
   }
   if (T.tab === "students") return loadStudents();
+  if (T.tab === "practice") return loadTPractice();
   if (T.tab === "mission") return loadTMissions(true);
   document.getElementById("newq").onclick = function () {
     const next = T.data.questions.reduce(function (m, q) { return Math.max(m, q.qno); }, 0) + 1;
@@ -1115,6 +1254,27 @@ function editMission(m) {
     if (r.error) { document.getElementById("merr").textContent = r.error; return; }
     wrap.remove(); loadTMissions(true);
   });
+}
+
+async function loadTPractice() {
+  const box = document.getElementById("tprac");
+  const r = await rpc("teacher_practice", { p_pin: T.pin });
+  if (!box) return;
+  if (r.error) { box.innerHTML = '<div class="err">' + esc(r.error === "PIN" ? "선생님 PIN을 확인해 주세요." : r.error) + "</div>"; return; }
+  if (!r.items.length) { box.innerHTML = '<div class="muted">실습형 문제가 없어요.</div>'; return; }
+  let h = '<div class="row" style="margin-bottom:10px"><h2 class="grow">실습형 연습 · 학생별 최고 점수</h2><button class="btn sm" id="tpr-re">새로고침</button></div>' +
+    '<p class="small muted" style="margin:0 0 8px">✔ = 시험 기준 통과(조건 · 형식 · 글자 수 모두 OK) · 숫자 = AI 체크리스트 최고 점수 · 괄호 = 채점 횟수. 연습용이라 총점에는 들어가지 않아요.</p>' +
+    '<div class="tbl-wrap"><table class="lb"><thead><tr><th>학번</th><th>이름</th><th>통과</th>' + r.items.map(function (i) { return '<th title="' + esc(i.title) + '">' + esc(i.code) + "</th>"; }).join("") + "</tr></thead><tbody>";
+  for (const s of r.rows) {
+    const pass = r.items.filter(function (i) { const c = s.cells[i.id]; return c && c.passed; }).length;
+    h += "<tr><td>" + esc(s.student_id) + "</td><td>" + esc(s.name) + "</td><td><b>" + pass + "</b></td>" + r.items.map(function (i) {
+      const c = s.cells[i.id];
+      return "<td>" + (c ? (c.passed ? "✔ " : "") + c.best + ' <span class="muted small">(' + c.tries + ")</span>" : '<span class="muted">-</span>') + "</td>";
+    }).join("") + "</tr>";
+  }
+  if (!r.rows.length) h += '<tr><td colspan="' + (r.items.length + 3) + '" class="muted">아직 채점받은 학생이 없어요.</td></tr>';
+  box.innerHTML = h + "</tbody></table></div>";
+  document.getElementById("tpr-re").onclick = loadTPractice;
 }
 
 async function loadStudents() {
