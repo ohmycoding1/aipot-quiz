@@ -65,26 +65,25 @@ const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY)
 const app = document.getElementById("app");
 
 // 5점 척도 문항 (q1~q9) — 문구를 바꿔도 key는 그대로 두세요. 선생님 화면 집계와 연결돼 있어요.
-const SCALE = ["매우 아니다", "아니다", "보통", "그렇다", "매우 그렇다"];
+const SCALE = ["매우 아니다", "아니다", "보통", "그렇다", "매우 그렇다"]; // 화면에는 5 → 1 순서로 보여요
 const SECTIONS = [
   { title: "강의 전반", items: [
-    ["q1", "강의에 전반적으로 만족한다."],
-    ["q2", "강의가 AI-POT 1급 시험 준비에 도움이 되었다."],
+    ["q1", "이번 AI-POT 1급 과정에 전반적으로 만족한다."],
+    ["q2", "강의 덕분에 AI-POT 1급 시험에 자신감이 생겼다."],
     ["q9", "이 강의를 주변 사람에게 추천하고 싶다."]
   ]},
   { title: "강사 · 강의 자료", items: [
-    ["q3", "강사의 설명이 이해하기 쉬웠다."],
-    ["q4", "강의 자료(교안 · 빈칸 요약정리 · 치트시트)가 유용했다."],
-    ["q5", "실습(프롬프트 작성 · 이미지 생성 · 노드 실습 등)이 도움이 되었다."],
-    ["q6", "확인퀴즈 · 미션 · 실습형 연습 사이트가 학습에 도움이 되었다."]
+    ["q3", "강사의 설명이 친절하고 이해하기 쉬웠다."],
+    ["q8", "강사가 질문에 성실하게 답해 주었다."],
+    ["q4", "강의 자료(교안 · 빈칸 요약정리 · 치트시트)가 시험 준비에 유용했다."]
   ]},
-  { title: "진도 · 운영", items: [
-    ["q7", "강의 진도와 난이도가 적절했다."],
-    ["q8", "강의 일정 · 시간 · 환경 등 운영이 적절했다."]
+  { title: "실습 · 활용", items: [
+    ["q5", "실습(프롬프트 작성 · 이미지 생성 · 노드 실습 등)이 재미있고 도움이 되었다."],
+    ["q6", "확인퀴즈 · 미션 · 실습형 AI 채점 사이트가 학습에 도움이 되었다."],
+    ["q7", "배운 생성형 AI 활용법을 앞으로 일상 · 업무에서도 써 볼 수 있을 것 같다."]
   ]}
 ];
 const PLAN = ["12/12 시험에 응시할 예정이다", "응시 여부를 아직 정하지 못했다", "이번에는 응시하지 않는다"];
-const LEVEL = ["어려웠다", "적당했다", "쉬웠다"];
 
 let S = { sid: "", name: "", a: {}, sending: false };
 
@@ -102,7 +101,7 @@ async function rpc(name, args) {
 function header() {
   return '<div><div class="brand">HUSS 사업단 · AI-POT 1급 자격취득 과정</div>' +
     "<h1>강의 만족도 조사</h1>" +
-    '<div class="muted small">솔직한 의견이 다음 강의를 더 좋게 만들어요. 서술형 의견은 이름 없이 모아서 봐요.</div></div>';
+    '<div class="muted small">10차시 동안 함께해 주셔서 고마워요! 여러분의 소중한 의견은 다음 과정을 준비하는 데 쓰여요. 서술형 의견은 이름 없이 모아서 봐요.</div></div>';
 }
 
 function showLogin(msg) {
@@ -131,7 +130,7 @@ function showLogin(msg) {
 
 function scaleBlock(key, text, n) {
   let h = '<div class="card" data-q="' + key + '"><div class="q"><span class="no">' + n + ".</span>" + esc(text) + '<span class="req">필수</span></div><div class="scale" role="radiogroup" aria-label="' + esc(text) + '">';
-  for (let v = 1; v <= 5; v++) {
+  for (let v = 5; v >= 1; v--) {
     h += '<button type="button" data-k="' + key + '" data-v="' + v + '" aria-pressed="' + (S.a[key] === v) + '"><b>' + v + "</b><span>" + SCALE[v - 1] + "</span></button>";
   }
   return h + "</div></div>";
@@ -156,12 +155,12 @@ function showForm(already) {
     for (const it of sec.items) { n++; h += scaleBlock(it[0], it[1], n); }
   }
   h += '<div class="sec">선택 문항</div>';
-  n++; h += optBlock("level", "강의 난이도는 어땠나요?", LEVEL, n);
   n++; h += optBlock("plan", "AI-POT 1급 시험 응시 계획은?", PLAN, n);
   h += '<div class="sec">자유 의견</div>';
-  n++; h += textBlock("good", "가장 도움이 된 내용이나 좋았던 점", "예) 실습형 필살기 정리가 시험 대비에 좋았어요", n);
-  n++; h += textBlock("improve", "아쉬웠던 점이나 바라는 점", "예) 실습 시간이 더 있었으면 좋겠어요", n);
-  n++; h += textBlock("next", "앞으로 듣고 싶은 강의나 주제", "예) 생성형 AI 활용 업무 자동화", n);
+  n++; h += textBlock("good", "이번 과정에서 가장 좋았던 점이나 도움이 된 내용은?", "예) 실습형 필살기 정리 덕분에 시험 대비가 쉬워졌어요", n);
+  n++; h += textBlock("msg", "강사님께 하고 싶은 한마디", "예) 10차시 동안 친절하게 알려 주셔서 감사합니다!", n);
+  n++; h += textBlock("next", "다음에 또 열렸으면 하는 강의나 주제", "예) 생성형 AI로 업무 자동화하기", n);
+  n++; h += textBlock("improve", "다음 과정이 더 좋아지기 위한 제안 (선택)", "예) 실습 시간이 조금 더 있으면 좋겠어요", n);
   h += '<div class="err" id="ferr"></div><button class="btn" id="send">제출하기</button>';
   app.innerHTML = h;
 
