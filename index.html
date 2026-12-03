@@ -1312,11 +1312,8 @@ async function loadTSurvey() {
   }
   h += '<div class="card"><div class="row" style="margin-bottom:8px"><h2 class="grow">5점 척도</h2><span class="pill p-revealed">전체 평균 ' + (all / allN).toFixed(2) + ' / 5</span></div>' +
     '<div class="tbl-wrap"><table class="lb"><thead><tr><th>문항</th><th>평균</th><th>분포</th><th>1·2·3·4·5점</th><th>긍정(4·5)</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>";
-  // 선택 문항
-  const tally = function (k) { const m = {}; for (const a of A) if (a[k]) m[a[k]] = (m[a[k]] || 0) + 1; return Object.keys(m).map(function (x) { return esc(x) + " <b>" + m[x] + "</b>"; }).join(" · ") || '<span class="muted">응답 없음</span>'; };
-  h += '<div class="card"><h2>시험 응시 계획</h2><p style="margin:8px 0 0">' + tally("plan") + "</p></div>";
   // 서술형
-  const texts = [["good", "좋았던 점"], ["msg", "강사님께 한마디"], ["next", "듣고 싶은 강의"], ["improve", "더 좋아지기 위한 제안"]];
+  const texts = [["good", "좋았던 점"], ["msg", "강사님께 한마디"]];
   for (const t of texts) {
     const list = A.filter(function (a) { return a[t[0]]; });
     h += '<div class="card"><h2>' + t[1] + ' <span class="muted small">' + list.length + "건</span></h2>" +
@@ -1340,8 +1337,8 @@ function bindSurvey(r, link) {
   };
   const csvBtn = document.getElementById("sv-csv");
   if (csvBtn) csvBtn.onclick = function () {
-    const keys = SURVEY_Q.map(function (q) { return q[0]; }).concat(["plan", "good", "msg", "next", "improve"]);
-    const head = SURVEY_Q.map(function (q) { return q[1]; }).concat(["응시 계획", "좋았던 점", "강사님께 한마디", "듣고 싶은 강의", "제안"]);
+    const keys = SURVEY_Q.map(function (q) { return q[0]; }).concat(["good", "msg"]);
+    const head = SURVEY_Q.map(function (q) { return q[1]; }).concat(["좋았던 점", "강사님께 한마디"]);
     const cell = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
     let out = head.map(cell).join(",") + "\n";
     for (const a of r.answers) out += keys.map(function (k) { return cell(a[k]); }).join(",") + "\n";

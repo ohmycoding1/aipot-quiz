@@ -83,7 +83,6 @@ const SECTIONS = [
     ["q7", "배운 생성형 AI 활용법을 앞으로 일상 · 업무에서도 써 볼 수 있을 것 같다."]
   ]}
 ];
-const PLAN = ["12/12 시험에 응시할 예정이다", "응시 여부를 아직 정하지 못했다", "이번에는 응시하지 않는다"];
 
 let S = { sid: "", name: "", a: {}, sending: false };
 
@@ -149,18 +148,14 @@ function textBlock(key, text, ph, n) {
 function showForm(already) {
   let n = 0;
   let h = header();
-  h += '<div class="note">' + esc(S.name) + " 님, 반가워요!" + (already ? " 이미 응답하셨어요. 다시 제출하면 새 응답으로 바뀌어요." : " 5점 척도 문항은 모두 답해 주세요.") + "</div>";
+  if (already) h += '<div class="note">이미 응답하셨어요. 다시 제출하면 새 응답으로 바뀌어요.</div>';
   for (const sec of SECTIONS) {
     h += '<div class="sec">' + esc(sec.title) + "</div>";
     for (const it of sec.items) { n++; h += scaleBlock(it[0], it[1], n); }
   }
-  h += '<div class="sec">선택 문항</div>';
-  n++; h += optBlock("plan", "AI-POT 1급 시험 응시 계획은?", PLAN, n);
   h += '<div class="sec">자유 의견</div>';
   n++; h += textBlock("good", "이번 과정에서 가장 좋았던 점이나 도움이 된 내용은?", "예) 실습형 필살기 정리 덕분에 시험 대비가 쉬워졌어요", n);
   n++; h += textBlock("msg", "강사님께 하고 싶은 한마디", "예) 10차시 동안 친절하게 알려 주셔서 감사합니다!", n);
-  n++; h += textBlock("next", "다음에 또 열렸으면 하는 강의나 주제", "예) 생성형 AI로 업무 자동화하기", n);
-  n++; h += textBlock("improve", "다음 과정이 더 좋아지기 위한 제안 (선택)", "예) 실습 시간이 조금 더 있으면 좋겠어요", n);
   h += '<div class="err" id="ferr"></div><button class="btn" id="send">제출하기</button>';
   app.innerHTML = h;
 
