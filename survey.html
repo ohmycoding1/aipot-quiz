@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI-POT 강의 만족도 조사</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root {
+  --bg: #F3F4F6; --card: #FFFFFF; --ink: #1F2937; --sub: #6B7280; --line: #E5E7EB;
+  --navy: #1E3A8A; --navyT: #E0E7FF; --orange: #EA580C; --orangeT: #FFEDD5;
+  --teal: #0F766E; --tealT: #CCFBF1; --red: #DC2626;
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px 56px; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--card); border-radius: 16px; padding: 20px; box-shadow: 0 1px 2px rgba(17,24,39,.06); }
+.brand { font-weight: 800; color: var(--navy); font-size: 14px; }
+h1 { font-size: 23px; margin: 4px 0 6px; letter-spacing: -.01em; word-break: keep-all; }
+.muted { color: var(--sub); word-break: keep-all; }
+.small { font-size: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 14px; font-weight: 700; color: var(--sub); }
+.input { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--card); }
+.input:focus { border-color: var(--navy); outline: none; }
+textarea.input { min-height: 96px; resize: vertical; }
+.btn { border: 0; border-radius: 12px; padding: 13px 18px; font-weight: 800; background: var(--navy); color: #fff; width: 100%; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.ghost { background: var(--card); color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navyT); }
+.err { color: var(--red); font-weight: 600; min-height: 1.4em; }
+.sec { font-size: 14px; font-weight: 800; color: var(--sub); margin: 10px 2px 0; }
+.q { font-weight: 700; word-break: keep-all; margin-bottom: 12px; }
+.q .no { color: var(--navy); margin-right: 4px; }
+.scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.scale button { border: 1.5px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.scale b { font-size: 19px; color: var(--navy); }
+.scale span { font-size: 11.5px; color: var(--sub); font-weight: 600; line-height: 1.2; text-align: center; word-break: keep-all; }
+.scale button[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); }
+.scale button[aria-pressed="true"] b, .scale button[aria-pressed="true"] span { color: #fff; }
+.opts { display: grid; gap: 8px; }
+.opts button { text-align: left; border: 1.5px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px 14px; font-weight: 600; }
+.opts button[aria-pressed="true"] { border-color: var(--navy); background: var(--navyT); color: var(--navy); }
+.card.miss { box-shadow: 0 0 0 2px var(--red); }
+.req { color: var(--orange); font-size: 13px; font-weight: 700; margin-left: 4px; }
+.done { text-align: center; padding: 40px 20px; }
+.done .big { font-size: 44px; }
+.note { background: var(--navyT); color: var(--navy); border-radius: 12px; padding: 12px 14px; font-weight: 600; font-size: 14px; }
+.foot { text-align: center; margin-top: 8px; }
+.foot a { color: var(--sub); font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="wrap stack" id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const CFG = window.QUIZ_CONFIG;
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+const app = document.getElementById("app");
+
+// 5점 척도 문항 (q1~q9) — 문구를 바꿔도 key는 그대로 두세요. 선생님 화면 집계와 연결돼 있어요.
+const SCALE = ["매우 아니다", "아니다", "보통", "그렇다", "매우 그렇다"];
+const SECTIONS = [
+  { title: "강의 전반", items: [
+    ["q1", "강의에 전반적으로 만족한다."],
+    ["q2", "강의가 AI-POT 1급 시험 준비에 도움이 되었다."],
+    ["q9", "이 강의를 주변 사람에게 추천하고 싶다."]
+  ]},
+  { title: "강사 · 강의 자료", items: [
+    ["q3", "강사의 설명이 이해하기 쉬웠다."],
+    ["q4", "강의 자료(교안 · 빈칸 요약정리 · 치트시트)가 유용했다."],
+    ["q5", "실습(프롬프트 작성 · 이미지 생성 · 노드 실습 등)이 도움이 되었다."],
+    ["q6", "확인퀴즈 · 미션 · 실습형 연습 사이트가 학습에 도움이 되었다."]
+  ]},
+  { title: "진도 · 운영", items: [
+    ["q7", "강의 진도와 난이도가 적절했다."],
+    ["q8", "강의 일정 · 시간 · 환경 등 운영이 적절했다."]
+  ]}
+];
+const PLAN = ["12/12 시험에 응시할 예정이다", "응시 여부를 아직 정하지 못했다", "이번에는 응시하지 않는다"];
+const LEVEL = ["어려웠다", "적당했다", "쉬웠다"];
+
+let S = { sid: "", name: "", a: {}, sending: false };
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+async function rpc(name, args) {
+  const res = await sb.rpc(name, args || {});
+  if (res.error) return { error: "서버 연결 오류: " + res.error.message };
+  return res.data || {};
+}
+
+function header() {
+  return '<div><div class="brand">HUSS 사업단 · AI-POT 1급 자격취득 과정</div>' +
+    "<h1>강의 만족도 조사</h1>" +
+    '<div class="muted small">솔직한 의견이 다음 강의를 더 좋게 만들어요. 서술형 의견은 이름 없이 모아서 봐요.</div></div>';
+}
+
+function showLogin(msg) {
+  app.innerHTML = header() +
+    '<form class="card stack" id="lf">' +
+    '<div class="field"><label for="sid">학번</label><input class="input" id="sid" inputmode="text" autocomplete="off" value="' + esc(S.sid) + '"></div>' +
+    '<div class="field"><label for="sname">이름</label><input class="input" id="sname" autocomplete="name" value="' + esc(S.name) + '"></div>' +
+    '<div class="err" id="lerr">' + esc(msg || "") + "</div>" +
+    '<button class="btn" id="lb">확인하고 시작하기</button>' +
+    '<p class="small muted" style="margin:0">확인퀴즈 사이트에 등록한 학번 · 이름으로 확인해요.</p></form>' +
+    '<div class="foot"><a href="./">확인퀴즈 사이트로 가기</a></div>';
+  document.getElementById("lf").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const sid = document.getElementById("sid").value.trim();
+    const nm = document.getElementById("sname").value.trim();
+    if (!sid || !nm) { document.getElementById("lerr").textContent = "학번과 이름을 모두 입력해 주세요."; return; }
+    const btn = document.getElementById("lb");
+    btn.disabled = true;
+    const r = await rpc("survey_check", { p_sid: sid, p_name: nm });
+    btn.disabled = false;
+    if (r.error) { document.getElementById("lerr").textContent = r.error; return; }
+    S.sid = sid; S.name = r.name;
+    showForm(r.submitted);
+  });
+}
+
+function scaleBlock(key, text, n) {
+  let h = '<div class="card" data-q="' + key + '"><div class="q"><span class="no">' + n + ".</span>" + esc(text) + '<span class="req">필수</span></div><div class="scale" role="radiogroup" aria-label="' + esc(text) + '">';
+  for (let v = 1; v <= 5; v++) {
+    h += '<button type="button" data-k="' + key + '" data-v="' + v + '" aria-pressed="' + (S.a[key] === v) + '"><b>' + v + "</b><span>" + SCALE[v - 1] + "</span></button>";
+  }
+  return h + "</div></div>";
+}
+function optBlock(key, text, list, n) {
+  let h = '<div class="card" data-q="' + key + '"><div class="q"><span class="no">' + n + ".</span>" + esc(text) + '</div><div class="opts">';
+  for (let i = 0; i < list.length; i++) {
+    h += '<button type="button" data-k="' + key + '" data-s="' + esc(list[i]) + '" aria-pressed="' + (S.a[key] === list[i]) + '">' + esc(list[i]) + "</button>";
+  }
+  return h + "</div></div>";
+}
+function textBlock(key, text, ph, n) {
+  return '<div class="card"><div class="q"><span class="no">' + n + ".</span>" + esc(text) + '</div><textarea class="input" data-t="' + key + '" maxlength="1000" placeholder="' + esc(ph) + '">' + esc(S.a[key] || "") + "</textarea></div>";
+}
+
+function showForm(already) {
+  let n = 0;
+  let h = header();
+  h += '<div class="note">' + esc(S.name) + " 님, 반가워요!" + (already ? " 이미 응답하셨어요. 다시 제출하면 새 응답으로 바뀌어요." : " 5점 척도 문항은 모두 답해 주세요.") + "</div>";
+  for (const sec of SECTIONS) {
+    h += '<div class="sec">' + esc(sec.title) + "</div>";
+    for (const it of sec.items) { n++; h += scaleBlock(it[0], it[1], n); }
+  }
+  h += '<div class="sec">선택 문항</div>';
+  n++; h += optBlock("level", "강의 난이도는 어땠나요?", LEVEL, n);
+  n++; h += optBlock("plan", "AI-POT 1급 시험 응시 계획은?", PLAN, n);
+  h += '<div class="sec">자유 의견</div>';
+  n++; h += textBlock("good", "가장 도움이 된 내용이나 좋았던 점", "예) 실습형 필살기 정리가 시험 대비에 좋았어요", n);
+  n++; h += textBlock("improve", "아쉬웠던 점이나 바라는 점", "예) 실습 시간이 더 있었으면 좋겠어요", n);
+  n++; h += textBlock("next", "앞으로 듣고 싶은 강의나 주제", "예) 생성형 AI 활용 업무 자동화", n);
+  h += '<div class="err" id="ferr"></div><button class="btn" id="send">제출하기</button>';
+  app.innerHTML = h;
+
+  for (const b of app.querySelectorAll("[data-k]")) {
+    b.onclick = function () {
+      const k = b.dataset.k;
+      S.a[k] = b.dataset.v ? Number(b.dataset.v) : b.dataset.s;
+      for (const o of app.querySelectorAll('[data-k="' + k + '"]')) o.setAttribute("aria-pressed", String(o === b));
+      const card = b.closest(".card");
+      if (card) card.classList.remove("miss");
+      if (!app.querySelector(".card.miss")) document.getElementById("ferr").textContent = "";
+    };
+  }
+  for (const t of app.querySelectorAll("[data-t]")) {
+    t.oninput = function () { S.a[t.dataset.t] = t.value; };
+  }
+  document.getElementById("send").onclick = submit;
+}
+
+async function submit() {
+  if (S.sending) return;
+  const missing = [];
+  for (const sec of SECTIONS) for (const it of sec.items) if (!S.a[it[0]]) missing.push(it[0]);
+  for (const c of app.querySelectorAll(".card[data-q]")) c.classList.toggle("miss", missing.indexOf(c.dataset.q) >= 0);
+  if (missing.length) {
+    document.getElementById("ferr").textContent = "빨간 테두리 문항에 답해 주세요.";
+    app.querySelector('.card[data-q="' + missing[0] + '"]').scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  const answers = {};
+  for (const k in S.a) {
+    const v = S.a[k];
+    if (typeof v === "string") { const t = v.trim(); if (t) answers[k] = t.slice(0, 1000); }
+    else answers[k] = v;
+  }
+  S.sending = true;
+  const btn = document.getElementById("send");
+  btn.disabled = true; btn.textContent = "보내는 중…";
+  const r = await rpc("survey_submit", { p_sid: S.sid, p_name: S.name, p_answers: answers });
+  S.sending = false;
+  if (r.error) { btn.disabled = false; btn.textContent = "제출하기"; document.getElementById("ferr").textContent = r.error; return; }
+  app.innerHTML = header() + '<div class="card done"><div class="big">🙏</div><h1>응답해 주셔서 고마워요!</h1>' +
+    '<p class="muted">12월 12일 AI-POT 1급 시험, 좋은 결과 있기를 응원할게요.</p>' +
+    '<a class="btn ghost" style="display:block;text-decoration:none;margin-top:16px" href="./">확인퀴즈 사이트로 가기</a></div>';
+  window.scrollTo(0, 0);
+}
+
+showLogin();
+</script>
+</body>
+</html>

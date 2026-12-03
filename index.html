@@ -409,7 +409,8 @@ function renderStudent() {
     '<div class="top"><div class="grow"><div class="brand">' + esc(CFG.TITLE || "확인퀴즈") + "</div>" +
     '<div class="muted small">' + esc(d.me.name) + " · " + esc(d.me.student_id) + "</div></div>" +
     '<span class="hchip">' + sc.points + "점" + (sc.rank ? " · " + sc.rank + "위" : "") + "</span>" +
-    '<button class="btn ghost sm" id="logout">나가기</button></div>';
+    '<button class="btn ghost sm" id="logout">나가기</button></div>' +
+    '<a class="card row" href="survey.html" style="text-decoration:none;color:inherit;padding:14px 18px"><b class="grow">📝 강의 만족도 조사 참여하기</b><span class="pill p-open">참여</span></a>';
 
   const openM = S.missions.filter(function (m) { return m.status === "open"; });
   const todoM = openM.filter(function (m) { return !m.mine; }).length;
@@ -962,7 +963,8 @@ function renderTeacher() {
   h += '</div><div class="tabs" role="tablist"><button role="tab" data-ttab="run" aria-selected="' + (T.tab === "run") + '">문제 운영</button>' +
     '<button role="tab" data-ttab="mission" aria-selected="' + (T.tab === "mission") + '">미션</button>' +
     '<button role="tab" data-ttab="students" aria-selected="' + (T.tab === "students") + '">점수 · 학생</button>' +
-    '<button role="tab" data-ttab="practice" aria-selected="' + (T.tab === "practice") + '">실습형</button></div>';
+    '<button role="tab" data-ttab="practice" aria-selected="' + (T.tab === "practice") + '">실습형</button>' +
+    '<button role="tab" data-ttab="survey" aria-selected="' + (T.tab === "survey") + '">만족도</button></div>';
 
   if (T.tab === "run") {
     const qs = d.questions;
@@ -986,6 +988,8 @@ function renderTeacher() {
     h += '<div class="stack" id="tmis"><div class="card muted">불러오는 중…</div></div>';
   } else if (T.tab === "practice") {
     h += '<div class="card" id="tprac"><div class="muted">불러오는 중…</div></div>';
+  } else if (T.tab === "survey") {
+    h += '<div class="stack" id="tsurv"><div class="card muted">불러오는 중…</div></div>';
   } else {
     h += '<div class="card" id="studs"><div class="muted">불러오는 중…</div></div>';
   }
@@ -1000,6 +1004,7 @@ function renderTeacher() {
   }
   if (T.tab === "students") return loadStudents();
   if (T.tab === "practice") return loadTPractice();
+  if (T.tab === "survey") return loadTSurvey();
   if (T.tab === "mission") return loadTMissions(true);
   document.getElementById("newq").onclick = function () {
     const next = T.data.questions.reduce(function (m, q) { return Math.max(m, q.qno); }, 0) + 1;
@@ -1275,6 +1280,76 @@ async function loadTPractice() {
   if (!r.rows.length) h += '<tr><td colspan="' + (r.items.length + 3) + '" class="muted">아직 채점받은 학생이 없어요.</td></tr>';
   box.innerHTML = h + "</tbody></table></div>";
   document.getElementById("tpr-re").onclick = loadTPractice;
+}
+
+const SURVEY_Q = [
+  ["q1", "전반적 만족"], ["q2", "시험 준비에 도움"], ["q3", "강사 설명 이해"], ["q4", "강의 자료 유용"],
+  ["q5", "실습 도움"], ["q6", "퀴즈·연습 사이트"], ["q7", "진도·난이도 적절"], ["q8", "일정·운영 적절"], ["q9", "추천 의향"]
+];
+async function loadTSurvey() {
+  const box = document.getElementById("tsurv");
+  const r = await rpc("teacher_survey", { p_pin: T.pin });
+  if (!box) return;
+  if (r.error) { box.innerHTML = '<div class="card err">' + esc(r.error === "PIN" ? "선생님 PIN을 확인해 주세요." : r.error) + "</div>"; return; }
+  const link = new URL("survey.html", location.href.split("#")[0]).href;
+  const A = r.answers;
+  let h = '<div class="card"><div class="row"><h2 class="grow">강의 만족도 조사</h2><b>' + r.count + " / " + r.total + '명 응답</b>' +
+    '<button class="btn sm" id="sv-re">새로고침</button><button class="btn ghost sm" id="sv-csv"' + (A.length ? "" : " disabled") + '>CSV</button></div>' +
+    '<div class="row" style="margin-top:10px"><input class="input grow" readonly value="' + esc(link) + '" id="sv-link"><button class="btn ghost sm" id="sv-copy">링크 복사</button><a class="btn ghost sm" href="survey.html" target="_blank" rel="noopener">열기</a></div>' +
+    '<p class="small muted" style="margin:8px 0 0">학생은 확인퀴즈에 등록한 학번 · 이름으로 응답해요. 아래 결과는 이름 없이 모아서 보여 줘요.</p></div>';
+  if (!A.length) { box.innerHTML = h + '<div class="card muted">아직 응답이 없어요.</div>' + rosterHtml(r.roster); bindSurvey(r, link); return; }
+  // 5점 척도 평균
+  let all = 0, allN = 0;
+  let rows = "";
+  for (const q of SURVEY_Q) {
+    const cnt = [0, 0, 0, 0, 0]; let sum = 0, n = 0;
+    for (const a of A) { const v = Number(a[q[0]]); if (v >= 1 && v <= 5) { cnt[v - 1]++; sum += v; n++; } }
+    const avg = n ? sum / n : 0; all += sum; allN += n;
+    const top2 = n ? Math.round((cnt[3] + cnt[4]) / n * 100) : 0;
+    rows += "<tr><td>" + esc(q[1]) + "</td><td><b>" + avg.toFixed(2) + '</b></td><td style="min-width:180px"><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)">' +
+      cnt.map(function (c, i) { return c ? '<div title="' + (i + 1) + "점 " + c + '명" style="width:' + (c / n * 100) + "%;background:" + ["#FCA5A5", "#FDBA74", "#D1D5DB", "#93C5FD", "#1E3A8A"][i] + '"></div>' : ""; }).join("") +
+      '</div></td><td class="small muted">' + cnt.join(" · ") + "</td><td>" + top2 + "%</td></tr>";
+  }
+  h += '<div class="card"><div class="row" style="margin-bottom:8px"><h2 class="grow">5점 척도</h2><span class="pill p-revealed">전체 평균 ' + (all / allN).toFixed(2) + ' / 5</span></div>' +
+    '<div class="tbl-wrap"><table class="lb"><thead><tr><th>문항</th><th>평균</th><th>분포</th><th>1·2·3·4·5점</th><th>긍정(4·5)</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>";
+  // 선택 문항
+  const tally = function (k) { const m = {}; for (const a of A) if (a[k]) m[a[k]] = (m[a[k]] || 0) + 1; return Object.keys(m).map(function (x) { return esc(x) + " <b>" + m[x] + "</b>"; }).join(" · ") || '<span class="muted">응답 없음</span>'; };
+  h += '<div class="card"><h2>선택 문항</h2><p style="margin:8px 0 4px"><span class="muted">난이도</span> — ' + tally("level") + '</p><p style="margin:0"><span class="muted">응시 계획</span> — ' + tally("plan") + "</p></div>";
+  // 서술형
+  const texts = [["good", "좋았던 점"], ["improve", "아쉬운 점 · 바라는 점"], ["next", "듣고 싶은 강의"]];
+  for (const t of texts) {
+    const list = A.filter(function (a) { return a[t[0]]; });
+    h += '<div class="card"><h2>' + t[1] + ' <span class="muted small">' + list.length + "건</span></h2>" +
+      (list.length ? '<ul style="margin:10px 0 0;padding-left:20px">' + list.map(function (a) { return '<li style="margin-bottom:6px;white-space:pre-wrap">' + esc(a[t[0]]) + "</li>"; }).join("") + "</ul>" : '<p class="muted">아직 없어요.</p>') + "</div>";
+  }
+  box.innerHTML = h + rosterHtml(r.roster);
+  bindSurvey(r, link);
+}
+function rosterHtml(roster) {
+  const not = roster.filter(function (s) { return !s.done; });
+  return '<div class="card"><h2>미응답 학생 <span class="muted small">' + not.length + "명</span></h2>" +
+    (not.length ? '<p style="margin:8px 0 0">' + not.map(function (s) { return esc(s.name) + ' <span class="muted small">(' + esc(s.student_id) + ")</span>"; }).join(", ") + "</p>" : '<p class="muted">모두 응답했어요 🎉</p>') + "</div>";
+}
+function bindSurvey(r, link) {
+  document.getElementById("sv-re").onclick = loadTSurvey;
+  document.getElementById("sv-copy").onclick = function () {
+    const inp = document.getElementById("sv-link");
+    inp.select();
+    try { navigator.clipboard.writeText(link).then(function () { toast("링크를 복사했어요"); }, function () { document.execCommand("copy"); toast("링크를 복사했어요"); }); }
+    catch (e) { document.execCommand("copy"); toast("링크를 복사했어요"); }
+  };
+  const csvBtn = document.getElementById("sv-csv");
+  if (csvBtn) csvBtn.onclick = function () {
+    const keys = SURVEY_Q.map(function (q) { return q[0]; }).concat(["level", "plan", "good", "improve", "next"]);
+    const head = SURVEY_Q.map(function (q) { return q[1]; }).concat(["난이도", "응시 계획", "좋았던 점", "아쉬운 점", "듣고 싶은 강의"]);
+    const cell = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+    let out = head.map(cell).join(",") + "\n";
+    for (const a of r.answers) out += keys.map(function (k) { return cell(a[k]); }).join(",") + "\n";
+    const blob = new Blob(["\ufeff" + out], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const el = document.createElement("a"); el.href = url; el.download = "AI-POT_만족도조사.csv"; document.body.appendChild(el); el.click(); el.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  };
 }
 
 async function loadStudents() {
